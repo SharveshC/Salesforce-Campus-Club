@@ -44,10 +44,8 @@ const events = [
 
 const filters = [
   "ALL",
-  "WORKSHOP",
-  "BUILD",
-  "COMMUNITY",
-  "COMPETE",
+  "UPCOMING",
+  "PAST"
 ];
 
 export default function EventsPage() {
@@ -86,7 +84,7 @@ export default function EventsPage() {
             <span className="h-px w-8 bg-[#00A1E0]" />
 
             <span className="text-[9px] uppercase tracking-[0.35em] text-white/40 sm:text-[10px]">
-              Salesforce Campus Club Activities
+              
             </span>
           </div>
 
@@ -108,11 +106,6 @@ export default function EventsPage() {
                 HAPPENING?
               </span>
             </h1>
-
-            <p className="max-w-md pb-2 text-sm leading-6 text-white/40 sm:text-base">
-              Workshops, build sessions, hackathons and community meetups —
-              spaces to learn, build and connect.
-            </p>
           </div>
         </div>
       </section>
