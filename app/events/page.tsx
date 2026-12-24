@@ -100,6 +100,12 @@ function renderEventLink(href: string, title: string, sizeClass: string) {
 export default function EventsPage() {
   const [activeFilter, setActiveFilter] = useState<Filter>("ALL");
 
+  const filterCounts: Record<Filter, number> = {
+    ALL: events.length,
+    UPCOMING: events.filter((event) => event.status === "UPCOMING").length,
+    PAST: events.filter((event) => event.status === "PAST").length,
+  };
+
   const filteredEvents =
     activeFilter === "ALL"
       ? events
@@ -168,8 +174,8 @@ export default function EventsPage() {
       <section className="bg-[#061226] px-6 py-16 sm:px-10 lg:px-16 lg:py-20">
         <div className="mx-auto max-w-[1500px]">
           {/* Header */}
-          <div className="flex flex-col gap-6 border-b border-white/10 pb-8 lg:flex-row lg:items-end lg:justify-between">
-            <div>
+          <div className="flex flex-col gap-6 border-b border-white/10 lg:flex-row lg:items-end lg:justify-between">
+            <div className="lg:pb-8">
              
 
               <h2 className="mt-2 text-5xl font-black leading-none tracking-[-0.06em] sm:text-6xl lg:text-7xl">
@@ -178,33 +184,63 @@ export default function EventsPage() {
             </div>
 
             {/* Filters */}
-            <div className="flex flex-wrap gap-2">
-              {filters.map((filter) => (
-                <button
-                  key={filter}
-                  type="button"
-                  aria-pressed={activeFilter === filter}
-                  onClick={() => setActiveFilter(filter)}
-                  className={`
-                    rounded-full
-                    border
-                    px-4
-                    py-2
-                    text-[8px]
-                    font-semibold
-                    tracking-[0.18em]
-                    transition
-                    duration-300
-                    ${
-                      activeFilter === filter
-                        ? "border-[#69D7FF]/50 bg-[#00A1E0]/10 text-[#69D7FF]"
-                        : "border-white/10 text-white/30 hover:border-white/25 hover:text-white/60"
-                    }
-                  `}
-                >
-                  {filter}
-                </button>
-              ))}
+            <div
+              role="group"
+              aria-label="Filter events"
+              className="-mb-px flex flex-wrap items-end gap-x-6 gap-y-2 sm:gap-x-8"
+            >
+              {filters.map((filter) => {
+                const isActive = activeFilter === filter;
+
+                return (
+                  <button
+                    key={filter}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setActiveFilter(filter)}
+                    className={`
+                      relative
+                      inline-flex
+                      items-start
+                      whitespace-nowrap
+                      px-1
+                      py-3.5
+                      text-[11px]
+                      font-semibold
+                      uppercase
+                      tracking-[0.2em]
+                      transition-colors
+                      duration-300
+                      focus:outline-none
+                      focus-visible:rounded-sm
+                      focus-visible:ring-2
+                      focus-visible:ring-[#69D7FF]/60
+                      focus-visible:ring-offset-2
+                      focus-visible:ring-offset-[#061226]
+                      ${
+                        isActive
+                          ? "text-[#69D7FF]"
+                          : "text-white/45 hover:text-white/80"
+                      }
+                    `}
+                  >
+                    {filter}
+                    <sup
+                      className={`ml-1 text-[10px] font-medium tabular-nums ${
+                        isActive ? "text-[#69D7FF]/80" : "text-white/35"
+                      }`}
+                    >
+                      {filterCounts[filter]}
+                    </sup>
+                    <span
+                      aria-hidden="true"
+                      className={`absolute bottom-0 left-0 right-0 h-[2px] transition-colors duration-300 ${
+                        isActive ? "bg-[#69D7FF]" : "bg-transparent"
+                      }`}
+                    />
+                  </button>
+                );
+              })}
             </div>
           </div>
 
