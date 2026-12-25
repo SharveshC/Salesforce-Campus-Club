@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 
 import SiteHeader from "@/components/header/SiteHeader";
@@ -30,6 +30,7 @@ const events: EventItem[] = [
     date: "First week of January 2027",
     featured: true,
   },
+  
 ];
 
 const filters = ["ALL", "UPCOMING", "PAST"] as const;
@@ -41,14 +42,53 @@ const filterLabels: Record<Filter, string> = {
   PAST: "Past",
 };
 
-const pointerTranslateClasses = [
-  "translate-x-0",
-  "translate-x-full",
-  "translate-x-[200%]",
-] as const;
-
 function formatCategory(category: string) {
   return category.charAt(0).toUpperCase() + category.slice(1).toLowerCase();
+}
+
+function prefersReducedMotion() {
+  if (typeof window === "undefined") {
+    return true;
+  }
+
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function canUsePointerMotion() {
+  if (typeof window === "undefined") {
+    return false;
+  }
+
+  return (
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
+    !prefersReducedMotion()
+  );
+}
+
+function handleMagneticPointerMove(event: React.PointerEvent<HTMLElement>) {
+  if (!canUsePointerMotion()) {
+    return;
+  }
+
+  const el = event.currentTarget;
+  const rect = el.getBoundingClientRect();
+  const offsetX = Math.max(
+    -6,
+    Math.min(6, (event.clientX - (rect.left + rect.width / 2)) * 0.18)
+  );
+  const offsetY = Math.max(
+    -4,
+    Math.min(4, (event.clientY - (rect.top + rect.height / 2)) * 0.18)
+  );
+
+  el.style.transition = "transform 100ms ease-out";
+  el.style.transform = `translate3d(${offsetX.toFixed(2)}px, ${offsetY.toFixed(2)}px, 0)`;
+}
+
+function handleMagneticPointerReset(event: React.PointerEvent<HTMLElement>) {
+  const el = event.currentTarget;
+  el.style.transition = "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)";
+  el.style.transform = "";
 }
 
 function isSafeInternalHref(href: string) {
@@ -69,6 +109,7 @@ function isSafeExternalHref(href: string) {
 
 function renderEventLink(href: string, title: string, sizeClass: string) {
   const linkClassName = `
+    group
     flex
     ${sizeClass}
     shrink-0
@@ -82,6 +123,8 @@ function renderEventLink(href: string, title: string, sizeClass: string) {
     duration-300
     hover:border-[#69D7FF]/40
     hover:text-[#69D7FF]
+    active:scale-[0.97]
+    motion-reduce:active:scale-100
   `;
 
   if (isSafeInternalHref(href)) {
@@ -89,9 +132,15 @@ function renderEventLink(href: string, title: string, sizeClass: string) {
       <Link
         href={href}
         aria-label={`View ${title}`}
+        onPointerMove={handleMagneticPointerMove}
+        onPointerLeave={handleMagneticPointerReset}
+        onPointerCancel={handleMagneticPointerReset}
         className={linkClassName}
       >
-        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        <ArrowRight
+          className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transform-none"
+          aria-hidden="true"
+        />
       </Link>
     );
   }
@@ -103,9 +152,15 @@ function renderEventLink(href: string, title: string, sizeClass: string) {
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Open ${title}`}
+        onPointerMove={handleMagneticPointerMove}
+        onPointerLeave={handleMagneticPointerReset}
+        onPointerCancel={handleMagneticPointerReset}
         className={linkClassName}
       >
-        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        <ArrowRight
+          className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transform-none"
+          aria-hidden="true"
+        />
       </a>
     );
   }
@@ -117,6 +172,181 @@ export default function EventsPage() {
   const [activeFilter, setActiveFilter] = useState<Filter>("ALL");
 
   const activeIndex = Math.max(0, filters.indexOf(activeFilter));
+  const pillInnerRef = useRef<HTMLSpanElement | null>(null);
+  const dividerRef = useRef<HTMLSpanElement | null>(null);
+  const resultsRef = useRef<HTMLDivElement | null>(null);
+  const hasMountedRef = useRef(false);
+  const squashTimerRef = useRef<number | null>(null);
+  const activeAnimationsRef = useRef<Animation[]>([]);
+  const tiltStateRef = useRef<{
+    lastX: number;
+    lastY: number;
+    lastTime: number;
+    timerId: number | null;
+    activeEl: HTMLElement | null;
+  }>({
+    lastX: 0,
+    lastY: 0,
+    lastTime: 0,
+    timerId: null,
+    activeEl: null,
+  });
+
+  useEffect(() => {
+    const el = dividerRef.current;
+    if (!el) {
+      return;
+    }
+
+    if (prefersReducedMotion()) {
+      el.style.transform = "scaleX(1)";
+      return;
+    }
+
+    const rafId = window.requestAnimationFrame(() => {
+      el.style.transform = "scaleX(1)";
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  useEffect(() => {
+    const tiltState = tiltStateRef.current;
+
+    return () => {
+      if (tiltState.timerId !== null) {
+        window.clearTimeout(tiltState.timerId);
+        tiltState.timerId = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+
+    if (prefersReducedMotion()) {
+      return;
+    }
+
+    const pillInner = pillInnerRef.current;
+    if (pillInner) {
+      pillInner.style.transform = "scaleX(1.06) scaleY(0.92)";
+      squashTimerRef.current = window.setTimeout(() => {
+        if (pillInnerRef.current) {
+          pillInnerRef.current.style.transform = "scaleX(1) scaleY(1)";
+        }
+        squashTimerRef.current = null;
+      }, 160);
+    }
+
+    const container = resultsRef.current;
+    if (container) {
+      const items = Array.from(
+        container.querySelectorAll<HTMLElement>("[data-event-item]")
+      );
+      activeAnimationsRef.current = items.flatMap((item, index) => {
+        if (typeof item.animate !== "function") {
+          return [];
+        }
+
+        return [
+          item.animate(
+            [
+              { opacity: 0, transform: "translateY(8px)" },
+              { opacity: 1, transform: "translateY(0)" },
+            ],
+            {
+              duration: 220,
+              delay: Math.min(index * 45, 180),
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              fill: "backwards",
+            }
+          ),
+        ];
+      });
+    }
+
+    return () => {
+      if (squashTimerRef.current !== null) {
+        window.clearTimeout(squashTimerRef.current);
+        squashTimerRef.current = null;
+      }
+
+      for (const animation of activeAnimationsRef.current) {
+        animation.cancel();
+      }
+      activeAnimationsRef.current = [];
+    };
+  }, [activeFilter]);
+
+  function handleTiltPointerMove(event: React.PointerEvent<HTMLElement>) {
+    if (!canUsePointerMotion()) {
+      return;
+    }
+
+    const state = tiltStateRef.current;
+    const el = event.currentTarget;
+    const now = performance.now();
+
+    if (state.activeEl !== el) {
+      if (state.activeEl) {
+        state.activeEl.style.transition =
+          "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)";
+        state.activeEl.style.transform =
+          "perspective(900px) rotateX(0deg) rotateY(0deg)";
+      }
+      state.activeEl = el;
+      state.lastX = event.clientX;
+      state.lastY = event.clientY;
+      state.lastTime = now;
+      return;
+    }
+
+    const dt = Math.max(8, now - state.lastTime);
+    const vx = (event.clientX - state.lastX) / dt;
+    const vy = (event.clientY - state.lastY) / dt;
+    const ry = Math.max(-2.5, Math.min(2.5, vx * 2.2));
+    const rx = Math.max(-2.5, Math.min(2.5, -vy * 2.2));
+
+    el.style.transition = "transform 90ms ease-out";
+    el.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+
+    state.lastX = event.clientX;
+    state.lastY = event.clientY;
+    state.lastTime = now;
+
+    if (state.timerId !== null) {
+      window.clearTimeout(state.timerId);
+    }
+
+    state.timerId = window.setTimeout(() => {
+      el.style.transition = "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)";
+      el.style.transform = "perspective(900px) rotateX(0deg) rotateY(0deg)";
+      state.timerId = null;
+    }, 120);
+  }
+
+  function handleTiltPointerReset(event: React.PointerEvent<HTMLElement>) {
+    const state = tiltStateRef.current;
+
+    if (state.timerId !== null) {
+      window.clearTimeout(state.timerId);
+      state.timerId = null;
+    }
+
+    if (state.activeEl === event.currentTarget) {
+      state.activeEl = null;
+    }
+
+    const el = event.currentTarget;
+    el.style.transition = "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)";
+    el.style.transform = "perspective(900px) rotateX(0deg) rotateY(0deg)";
+  }
 
   const filteredEvents =
     activeFilter === "ALL"
@@ -183,17 +413,31 @@ export default function EventsPage() {
       <section className="bg-[#050B18] px-6 py-16 sm:px-10 lg:px-16 lg:py-20">
         <div className="mx-auto max-w-[1500px]">
           {/* Header */}
-          <h2 className="text-3xl font-semibold tracking-[-0.02em] text-white sm:text-4xl">
-            Events
-          </h2>
+          <div className="relative flex flex-col gap-4 pb-5 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="text-3xl font-semibold tracking-[-0.02em] text-white sm:text-4xl">
+              Events
+            </h2>
 
-          {/* Drafting Ruler Filter Dial */}
-          <div className="mt-8">
+            {/* Filter Segmented Button */}
             <div
               role="group"
               aria-label="Filter events"
-              className="grid grid-cols-3"
+              className="relative inline-grid grid-cols-3 self-start rounded-full border border-white/20 bg-[#050B18] p-[3px] sm:self-auto"
             >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-[3px] left-[3px] top-[3px] rounded-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                style={{
+                  width: "calc((100% - 6px) / 3)",
+                  transform: `translateX(${activeIndex * 100}%)`,
+                }}
+              >
+                <span
+                  ref={pillInnerRef}
+                  className="block h-full w-full rounded-full bg-white transition-transform duration-150 ease-out motion-reduce:transition-none"
+                />
+              </span>
+
               {filters.map((filter) => {
                 const isActive = activeFilter === filter;
 
@@ -203,67 +447,32 @@ export default function EventsPage() {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setActiveFilter(filter)}
-                    className={`
-                      flex
-                      w-full
-                      flex-col
-                      items-center
-                      gap-2
-                      pt-2
-                      font-mono
-                      text-xs
-                      font-medium
-                      transition-colors
-                      duration-200
-                      focus-visible:outline-none
-                      focus-visible:ring-2
-                      focus-visible:ring-[#69D7FF]/70
-                      sm:text-sm
-                      ${
-                        isActive
-                          ? "text-white"
-                          : "text-white/45 hover:text-white/80"
-                      }
-                    `}
+                    className={`relative z-10 rounded-full bg-transparent px-3 py-1.5 text-center text-xs leading-none whitespace-nowrap transition-colors duration-150 active:scale-[0.96] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#69D7FF]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050B18] sm:px-5 sm:py-2 sm:text-sm ${
+                      isActive
+                        ? "font-semibold text-[#050B18]"
+                        : "font-medium text-white/55 hover:text-white/85"
+                    }`}
                   >
-                    <span>{filterLabels[filter]}</span>
-                    <span
-                      aria-hidden="true"
-                      className={`h-2.5 w-px transition-colors duration-200 ${
-                        isActive ? "bg-[#69D7FF]" : "bg-white/25"
-                      }`}
-                    />
+                    {filterLabels[filter]}
                   </button>
                 );
               })}
             </div>
 
-            <div aria-hidden="true" className="h-px w-full bg-white/20" />
-            <div
+            <span
+              ref={dividerRef}
               aria-hidden="true"
-              className="h-2 w-full"
-              style={{
-                backgroundImage:
-                  "repeating-linear-gradient(to right, rgba(255,255,255,0.16) 0 1px, transparent 1px 24px)",
-              }}
+              className="pointer-events-none absolute bottom-0 left-0 right-0 h-px origin-left scale-x-0 bg-white/10 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:scale-x-100 motion-reduce:transition-none"
             />
-
-            <div
-              aria-hidden="true"
-              className="relative h-3.5 w-full overflow-hidden"
-            >
-              <div
-                className={`absolute left-0 top-0 flex w-1/3 justify-center transition-transform duration-300 ease-out ${pointerTranslateClasses[activeIndex]}`}
-              >
-                <span className="mt-0.5 h-0 w-0 border-x-[5px] border-b-[7px] border-x-transparent border-b-[#69D7FF]" />
-              </div>
-            </div>
           </div>
 
           {/* Open Metro Route Spine */}
-          <div className="mt-10 sm:mt-14">
+          <div ref={resultsRef} className="mt-10 sm:mt-14">
             {filteredEvents.length === 0 ? (
-              <div className="grid grid-cols-[24px_1fr] gap-x-4 py-2 md:grid-cols-[190px_56px_1fr] md:gap-x-0">
+              <div
+                data-event-item
+                className="grid grid-cols-[24px_1fr] gap-x-4 py-2 md:grid-cols-[190px_56px_1fr] md:gap-x-0"
+              >
                 <div className="hidden md:block" />
                 <div
                   aria-hidden="true"
@@ -288,6 +497,10 @@ export default function EventsPage() {
                   return (
                     <article
                       key={event.number}
+                      data-event-item
+                      onPointerMove={handleTiltPointerMove}
+                      onPointerLeave={handleTiltPointerReset}
+                      onPointerCancel={handleTiltPointerReset}
                       className="grid grid-cols-[24px_1fr] gap-x-4 md:grid-cols-[190px_56px_1fr] md:gap-x-0"
                     >
                       {/* Date & Venue */}
@@ -423,10 +636,16 @@ export default function EventsPage() {
 
           <Link
             href="https://forms.cloud.microsoft/r/uayWukJAGZ" target="_blank" rel="noopener noreferrer"
-            className="mt-7 inline-flex items-center gap-4 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-[#061A40] transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+            onPointerMove={handleMagneticPointerMove}
+            onPointerLeave={handleMagneticPointerReset}
+            onPointerCancel={handleMagneticPointerReset}
+            className="group mt-7 inline-flex items-center gap-4 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-[#061A40] transition duration-300 hover:-translate-y-1 hover:shadow-xl active:scale-[0.97] motion-reduce:active:scale-100"
           >
             JOIN SALESFORCE CAMPUS CLUB
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <ArrowRight
+              className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transform-none"
+              aria-hidden="true"
+            />
           </Link>
         </div>
       </section>
