@@ -35,6 +35,22 @@ const events: EventItem[] = [
 const filters = ["ALL", "UPCOMING", "PAST"] as const;
 type Filter = (typeof filters)[number];
 
+const filterLabels: Record<Filter, string> = {
+  ALL: "All",
+  UPCOMING: "Upcoming",
+  PAST: "Past",
+};
+
+const pointerTranslateClasses = [
+  "translate-x-0",
+  "translate-x-full",
+  "translate-x-[200%]",
+] as const;
+
+function formatCategory(category: string) {
+  return category.charAt(0).toUpperCase() + category.slice(1).toLowerCase();
+}
+
 function isSafeInternalHref(href: string) {
   return (
     href.startsWith("/") &&
@@ -100,19 +116,12 @@ function renderEventLink(href: string, title: string, sizeClass: string) {
 export default function EventsPage() {
   const [activeFilter, setActiveFilter] = useState<Filter>("ALL");
 
-  const filterCounts: Record<Filter, number> = {
-    ALL: events.length,
-    UPCOMING: events.filter((event) => event.status === "UPCOMING").length,
-    PAST: events.filter((event) => event.status === "PAST").length,
-  };
+  const activeIndex = Math.max(0, filters.indexOf(activeFilter));
 
   const filteredEvents =
     activeFilter === "ALL"
       ? events
       : events.filter((event) => event.status === activeFilter);
-
-  const featuredEvent = filteredEvents.find((event) => event.featured);
-  const regularEvents = filteredEvents.filter((event) => !event.featured);
 
   return (
     <main className="overflow-hidden bg-[#050B18] text-white">
@@ -171,23 +180,19 @@ export default function EventsPage() {
       {/* =====================================================
           EVENTS
       ===================================================== */}
-      <section className="bg-[#061226] px-6 py-16 sm:px-10 lg:px-16 lg:py-20">
+      <section className="bg-[#050B18] px-6 py-16 sm:px-10 lg:px-16 lg:py-20">
         <div className="mx-auto max-w-[1500px]">
           {/* Header */}
-          <div className="flex flex-col gap-6 border-b border-white/10 lg:flex-row lg:items-end lg:justify-between">
-            <div className="lg:pb-8">
-             
+          <h2 className="text-3xl font-semibold tracking-[-0.02em] text-white sm:text-4xl">
+            Events
+          </h2>
 
-              <h2 className="mt-2 text-5xl font-black leading-none tracking-[-0.06em] sm:text-6xl lg:text-7xl">
-                EVENTS.
-              </h2>
-            </div>
-
-            {/* Filters */}
+          {/* Drafting Ruler Filter Dial */}
+          <div className="mt-8">
             <div
               role="group"
               aria-label="Filter events"
-              className="-mb-px flex flex-wrap items-end gap-x-6 gap-y-2 sm:gap-x-8"
+              className="grid grid-cols-3"
             >
               {filters.map((filter) => {
                 const isActive = activeFilter === filter;
@@ -199,224 +204,189 @@ export default function EventsPage() {
                     aria-pressed={isActive}
                     onClick={() => setActiveFilter(filter)}
                     className={`
-                      relative
-                      inline-flex
-                      items-start
-                      whitespace-nowrap
-                      px-1
-                      py-3.5
-                      text-[11px]
-                      font-semibold
-                      uppercase
-                      tracking-[0.2em]
+                      flex
+                      w-full
+                      flex-col
+                      items-center
+                      gap-2
+                      pt-2
+                      font-mono
+                      text-xs
+                      font-medium
                       transition-colors
-                      duration-300
-                      focus:outline-none
-                      focus-visible:rounded-sm
+                      duration-200
+                      focus-visible:outline-none
                       focus-visible:ring-2
-                      focus-visible:ring-[#69D7FF]/60
-                      focus-visible:ring-offset-2
-                      focus-visible:ring-offset-[#061226]
+                      focus-visible:ring-[#69D7FF]/70
+                      sm:text-sm
                       ${
                         isActive
-                          ? "text-[#69D7FF]"
+                          ? "text-white"
                           : "text-white/45 hover:text-white/80"
                       }
                     `}
                   >
-                    {filter}
-                    <sup
-                      className={`ml-1 text-[10px] font-medium tabular-nums ${
-                        isActive ? "text-[#69D7FF]/80" : "text-white/35"
-                      }`}
-                    >
-                      {filterCounts[filter]}
-                    </sup>
+                    <span>{filterLabels[filter]}</span>
                     <span
                       aria-hidden="true"
-                      className={`absolute bottom-0 left-0 right-0 h-[2px] transition-colors duration-300 ${
-                        isActive ? "bg-[#69D7FF]" : "bg-transparent"
+                      className={`h-2.5 w-px transition-colors duration-200 ${
+                        isActive ? "bg-[#69D7FF]" : "bg-white/25"
                       }`}
                     />
                   </button>
                 );
               })}
             </div>
+
+            <div aria-hidden="true" className="h-px w-full bg-white/20" />
+            <div
+              aria-hidden="true"
+              className="h-2 w-full"
+              style={{
+                backgroundImage:
+                  "repeating-linear-gradient(to right, rgba(255,255,255,0.16) 0 1px, transparent 1px 24px)",
+              }}
+            />
+
+            <div
+              aria-hidden="true"
+              className="relative h-3.5 w-full overflow-hidden"
+            >
+              <div
+                className={`absolute left-0 top-0 flex w-1/3 justify-center transition-transform duration-300 ease-out ${pointerTranslateClasses[activeIndex]}`}
+              >
+                <span className="mt-0.5 h-0 w-0 border-x-[5px] border-b-[7px] border-x-transparent border-b-[#69D7FF]" />
+              </div>
+            </div>
           </div>
 
-          {filteredEvents.length === 0 ? (
-            <div className="mt-8 rounded-[26px] border border-white/10 bg-[#08182D] p-7 sm:p-10">
-              <p className="text-sm leading-6 text-white/40 sm:text-base">
-                No past events yet.
-              </p>
-            </div>
-          ) : (
-            <>
-              {/* =================================================
-                  FEATURED EVENT
-              ================================================= */}
-              {featuredEvent && (
-                <div className="mt-8">
-                  <article
-                    key={featuredEvent.number}
-                    className="
-                      group
-                      relative
-                      min-h-[380px]
-                      overflow-hidden
-                      rounded-[26px]
-                      border
-                      border-white/10
-                      bg-[#08182D]
-                      transition
-                      duration-500
-                      hover:border-[#69D7FF]/30
-                    "
-                  >
-                    {/* Accent */}
-                    <div className="absolute left-0 right-0 top-0 h-px bg-[#69D7FF]" />
-
-                    {/* Glow */}
-                    <div className="absolute -right-32 -top-32 h-[450px] w-[450px] rounded-full bg-[#00A1E0]/10 blur-[100px] transition duration-700 group-hover:bg-[#00A1E0]/15" />
-
-                    <div className="relative flex h-full min-h-[380px] flex-col justify-between p-7 sm:p-10 lg:p-12">
-                      <div className="flex items-start justify-between">
-                        <span className="text-[9px] tracking-[0.2em] text-white/25">
-                          {featuredEvent.number}
-                        </span>
-
-                        {featuredEvent.category && (
-                          <span className="text-[9px] font-semibold tracking-[0.3em] text-[#69D7FF]/70">
-                            {featuredEvent.category}
-                          </span>
-                        )}
-                      </div>
-
-                      <div>
-                        <h3 className="max-w-5xl text-[clamp(1.8rem,8vw,3rem)] font-black leading-[0.9] tracking-[-0.06em] sm:text-6xl lg:text-[5.5vw]">
-                          {featuredEvent.title}
-                        </h3>
-
-                        {(featuredEvent.date || featuredEvent.venue) && (
-                          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#69D7FF]/70">
-                            {featuredEvent.date && <span>{featuredEvent.date}</span>}
-                            {featuredEvent.date && featuredEvent.venue && (
-                              <span aria-hidden="true">•</span>
-                            )}
-                            {featuredEvent.venue && <span>{featuredEvent.venue}</span>}
-                          </div>
-                        )}
-
-                        <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-                          <p className="max-w-xl text-sm leading-6 text-white/40 sm:text-base">
-                            {featuredEvent.description}
-                          </p>
-
-                          {featuredEvent.href &&
-                            renderEventLink(
-                              featuredEvent.href,
-                              featuredEvent.title,
-                              "h-12 w-12"
-                            )}
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                </div>
-              )}
-
-              {/* =================================================
-                  SMALL EVENTS
-              ================================================= */}
-              {regularEvents.length > 0 && (
+          {/* Open Metro Route Spine */}
+          <div className="mt-10 sm:mt-14">
+            {filteredEvents.length === 0 ? (
+              <div className="grid grid-cols-[24px_1fr] gap-x-4 py-2 md:grid-cols-[190px_56px_1fr] md:gap-x-0">
+                <div className="hidden md:block" />
                 <div
-                  className={`${
-                    featuredEvent ? "mt-4" : "mt-8"
-                  } grid gap-4 md:grid-cols-2`}
+                  aria-hidden="true"
+                  className="flex flex-col items-center pt-1"
                 >
-                  {regularEvents.map((event) => {
-                    const actionLink = event.href
-                      ? renderEventLink(event.href, event.title, "h-10 w-10")
-                      : null;
-
-                    return (
-                      <article
-                        key={event.number}
-                        className="
-                          group
-                          relative
-                          min-h-[280px]
-                          overflow-hidden
-                          rounded-[26px]
-                          border
-                          border-white/10
-                          bg-[#08182D]
-                          transition
-                          duration-500
-                          hover:-translate-y-1
-                          hover:border-white/20
-                        "
-                      >
-                        {/* Accent */}
-                        <div
-                          className={`
-                            absolute
-                            left-0
-                            right-0
-                            top-0
-                            h-px
-                            ${
-                              event.status === "UPCOMING"
-                                ? "bg-[#00A1E0]"
-                                : "bg-white/20"
-                            }
-                          `}
-                        />
-
-                        <div className="flex h-full min-h-[280px] flex-col justify-between p-7 sm:p-9">
-                          <div className="flex items-start justify-between">
-                            <span className="text-[9px] tracking-[0.2em] text-white/20">
-                              {event.number}
-                            </span>
-
-                            {event.category && (
-                              <span className="text-[8px] font-semibold tracking-[0.3em] text-white/30">
-                                {event.category}
-                              </span>
-                            )}
-                          </div>
-
-                          <div>
-                            <h3 className="text-3xl font-black tracking-[-0.05em] sm:text-4xl">
-                              {event.title}
-                            </h3>
-
-                            <p className="mt-4 max-w-lg text-sm leading-6 text-white/35">
-                              {event.description}
-                            </p>
-                          </div>
-
-                          {(event.date || event.venue || actionLink) && (
-                            <div className="mt-8 flex items-center justify-between gap-4">
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[8px] uppercase tracking-[0.25em] text-[#69D7FF]/50">
-                                {event.date && <span>{event.date}</span>}
-                                {event.date && event.venue && (
-                                  <span aria-hidden="true">•</span>
-                                )}
-                                {event.venue && <span>{event.venue}</span>}
-                              </div>
-
-                              {actionLink}
-                            </div>
-                          )}
-                        </div>
-                      </article>
-                    );
-                  })}
+                  <span className="h-3 w-3 rounded-full border border-white/25 bg-[#050B18]" />
+                  <span className="mt-2 h-8 w-0 border-l-2 border-dashed border-white/15" />
                 </div>
-              )}
-            </>
-          )}
+                <p className="text-sm text-white/50">
+                  No completed stops yet.
+                </p>
+              </div>
+            ) : (
+              <div>
+                {filteredEvents.map((event, index) => {
+                  const isFirst = index === 0;
+                  const isLast = index === filteredEvents.length - 1;
+                  const actionLink = event.href
+                    ? renderEventLink(event.href, event.title, "h-10 w-10")
+                    : null;
+
+                  return (
+                    <article
+                      key={event.number}
+                      className="grid grid-cols-[24px_1fr] gap-x-4 md:grid-cols-[190px_56px_1fr] md:gap-x-0"
+                    >
+                      {/* Date & Venue */}
+                      <div
+                        className={`col-start-2 row-start-1 md:col-start-1 md:mb-0 md:pr-6 md:pt-0.5 md:text-right ${
+                          event.date || event.venue ? "mb-1" : ""
+                        }`}
+                      >
+                        {event.date && (
+                          <p className="text-sm font-medium leading-snug text-white/70">
+                            {event.date}
+                          </p>
+                        )}
+                        {event.venue && (
+                          <p className="mt-1 text-xs text-white/45">
+                            {event.venue}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Route Spine */}
+                      <div
+                        aria-hidden="true"
+                        className="relative col-start-1 row-span-2 row-start-1 flex flex-col items-center md:col-start-2 md:row-span-1"
+                      >
+                        {!isFirst && (
+                          <span className="h-1.5 w-[2px] shrink-0 bg-white/20" />
+                        )}
+                        <div
+                          className={`relative flex w-full items-center justify-center ${
+                            isFirst ? "mt-1.5" : ""
+                          }`}
+                        >
+                          <span
+                            className={`z-10 h-3.5 w-3.5 shrink-0 rounded-full ${
+                              event.status === "UPCOMING"
+                                ? "border-2 border-[#69D7FF] bg-[#050B18]"
+                                : "bg-white/75"
+                            }`}
+                          />
+                          <span className="absolute left-1/2 hidden h-px w-5 translate-x-[7px] bg-white/25 md:block" />
+                        </div>
+                        {!isLast ? (
+                          <span className="min-h-[2.5rem] w-[2px] flex-1 bg-white/20" />
+                        ) : event.status === "UPCOMING" ? (
+                          <span className="mt-1 h-16 w-0 border-l-2 border-dashed border-white/20" />
+                        ) : (
+                          <span className="mt-3 h-0.5 w-3 bg-white/25" />
+                        )}
+                      </div>
+
+                      {/* Content */}
+                      <div
+                        className={`col-start-2 row-start-2 md:col-start-3 md:row-start-1 ${
+                          isLast ? "pb-4" : "pb-12 sm:pb-14"
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                          <h3 className="text-2xl font-semibold leading-tight tracking-[-0.015em] text-white sm:text-[26px]">
+                            {event.title}
+                          </h3>
+                          {event.category && (
+                            <>
+                              <span
+                                className="text-white/30"
+                                aria-hidden="true"
+                              >
+                                ·
+                              </span>
+                              <span className="text-sm font-medium text-white/55">
+                                {formatCategory(event.category)}
+                              </span>
+                            </>
+                          )}
+                          <span
+                            className={`text-xs font-medium ${
+                              event.status === "UPCOMING"
+                                ? "text-[#69D7FF]"
+                                : "text-white/40"
+                            }`}
+                          >
+                            {filterLabels[event.status]}
+                          </span>
+                        </div>
+
+                        <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-white/60 sm:text-[15px]">
+                          {event.description}
+                        </p>
+
+                        {actionLink && (
+                          <div className="mt-3">{actionLink}</div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
