@@ -1,10 +1,6 @@
-"use client";
-
 import Image from "next/image";
-import { useEffect, useRef } from "react";
 
 import SiteHeader from "@/components/header/SiteHeader";
-import Footer from "@/components/footer/Footer";
 
 // Add `image: "/images/..."` to a member to cover their hexagon with a photo.
 const team: {
@@ -69,22 +65,22 @@ const team: {
   },
   {
     name: "Vedaj J Padman",
-    designation: "Faculty Mentor",
+    designation: "Faculty Coordinator",
     description:
-      "Guides and mentors the club as a member of the faculty.",
+      "Guides and coordinates the club as a member of the faculty.",
   },
   {
     name: "Divya Bharathi P",
-    designation: "Faculty Mentor",
+    designation: "Faculty Coordinator",
     description:
-      "Guides and mentors the club as a member of the faculty.",
+      "Guides and coordinates the club as a member of the faculty.",
   },
 ];
 
 const HEXAGON = "[clip-path:polygon(25%_0,75%_0,100%_50%,75%_100%,25%_100%,0_50%)]";
 
-const members = team.filter((member) => member.designation !== "Faculty Mentor");
-const mentors = team.filter((member) => member.designation === "Faculty Mentor");
+const members = team.filter((member) => member.designation !== "Faculty Coordinator");
+const coordinators = team.filter((member) => member.designation === "Faculty Coordinator");
 
 function HexTile({ member, shade }: { member: (typeof team)[number]; shade: number }) {
     // White backing shows as the focus ring, since clip-path cuts off outlines.
@@ -156,113 +152,96 @@ function cellVars(i: number) {
 }
 
 export default function TeamPage() {
-  const philosophyBgRef = useRef<HTMLDivElement | null>(null);
-
-  // Scroll parallax for the philosophy section.
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const rect = philosophyBgRef.current?.parentElement?.getBoundingClientRect();
-      if (philosophyBgRef.current && rect) {
-        const progress = (window.innerHeight - rect.top) / (window.innerHeight + rect.height);
-        philosophyBgRef.current.style.transform = `translateY(${(progress - 0.5) * -60}px)`;
-      }
-    };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, []);
-
   return (
-    <main className="overflow-x-clip bg-[#0A0F1D] text-white">
+    <main className="overflow-x-clip bg-black text-white">
       <SiteHeader />
 
       {/* =====================================================
-          HONEYCOMB
+          HONEYCOMB + FACULTY COORDINATORS
+          Shared black canvas with a sticky centered club-logo watermark.
       ===================================================== */}
-      <section className="relative overflow-hidden bg-black px-4 pb-20 pt-28 sm:px-8 lg:pb-28">
-        {/* Watermark: grayscale + invert turns the logo's white box black */}
-        <Image
-          src="/images/club logo.jpg"
-          alt=""
-          width={900}
-          height={900}
-          className="pointer-events-none absolute left-1/2 top-24 w-[min(900px,110%)] max-w-none -translate-x-1/2 opacity-[0.16] grayscale invert"
-        />
+      <div className="relative bg-black">
+        {/* Watermark: sticky keeps the logo anchored while scrolling through team + faculty */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0"
+        >
+          <div className="sticky top-0 flex h-[100svh] items-center justify-center overflow-hidden bg-black">
+            {/* grayscale + invert turns the logo's white box black; mix-blend-screen keeps pure black */}
+            <Image
+              src="/images/club logo.jpg"
+              alt=""
+              width={900}
+              height={900}
+              priority
+              className="w-[min(860px,92vw)] max-w-none opacity-[0.12] grayscale invert mix-blend-screen"
+            />
+          </div>
+        </div>
 
-        <div className="@container relative mx-auto max-w-[1200px]">
-          <div
-            className="
-              relative
-              [--g:8px]
-              [--h:calc(var(--w)*0.866)]
-              [--hr:calc((var(--h)+var(--g))/2)]
-              [--p:calc(var(--w)*0.75+var(--g)*0.866)]
-              [--w:calc((100cqw-var(--g)*0.866)/1.75)]
-              sm:[--w:min(330px,calc((100cqw-var(--g)*1.732)/2.5))]
-              lg:[--w:min(290px,calc((100cqw-var(--g)*3.464)/4))]
-            "
-          >
-            <h1 className="mb-10 pb-2 pr-3 text-5xl font-black uppercase leading-[0.9] tracking-[-0.08em] text-[#1E4E9C] sm:text-6xl lg:absolute lg:right-0 lg:top-0 lg:mb-0 lg:text-center lg:text-[length:calc(var(--w)*0.26)]">
-  Team <span className="block">2026</span>
-</h1>
+        <section className="relative z-10 flex min-h-[100svh] items-center px-4 pb-16 pt-28 sm:px-8 lg:pb-24">
+          <div className="@container mx-auto w-full max-w-[1200px]">
+            <div
+              className="
+                relative
+                [--g:8px]
+                [--h:calc(var(--w)*0.866)]
+                [--hr:calc((var(--h)+var(--g))/2)]
+                [--p:calc(var(--w)*0.75+var(--g)*0.866)]
+                [--w:calc((100cqw-var(--g)*0.866)/1.75)]
+                sm:[--w:min(330px,calc((100cqw-var(--g)*1.732)/2.5))]
+                lg:[--w:min(290px,calc((100cqw-var(--g)*3.464)/4))]
+              "
+            >
+              <h1 className="mb-10 text-5xl font-light uppercase leading-[1.2] tracking-[0.14em] text-[#69D7FF] sm:text-6xl lg:absolute lg:right-0 lg:top-0 lg:mb-0 lg:text-center lg:text-[length:calc(var(--w)*0.26)]">
+                Team <span className="block">2026</span>
+              </h1>
 
+              <ul className="mx-auto grid w-fit auto-rows-[var(--hr)] grid-cols-[repeat(2,var(--p))] pr-[calc(var(--w)-var(--p))] sm:grid-cols-[repeat(3,var(--p))] lg:grid-cols-[repeat(5,var(--p))]">
+                {members.map((member, i) => (
+                  <li
+                    key={member.name}
+                    style={cellVars(i)}
+                    className="pointer-events-none col-start-(--c2) row-start-(--r2) row-span-2 h-(--h) w-(--w) sm:col-start-(--c3) sm:row-start-(--r3) lg:col-start-(--c5) lg:row-start-(--r5)"
+                  >
+                    <HexTile member={member} shade={i} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
 
+        <section className="relative z-10 px-4 pb-24 pt-6 sm:px-8 lg:pb-32 lg:pt-8">
+          <div className="@container mx-auto max-w-[1200px] text-center">
+            <h2 className="text-3xl font-light uppercase tracking-[0.14em] text-[#69D7FF] sm:text-4xl lg:text-5xl">
+              Faculty Coordinators
+            </h2>
 
-            <ul className="mx-auto grid w-fit auto-rows-[var(--hr)] grid-cols-[repeat(2,var(--p))] pr-[calc(var(--w)-var(--p))] sm:grid-cols-[repeat(3,var(--p))] lg:grid-cols-[repeat(5,var(--p))]">
-              {members.map((member, i) => (
+            <ul
+              className="
+                mx-auto mt-12 flex flex-wrap items-center justify-center gap-6 sm:gap-10
+                [--w:min(260px,42cqw)]
+                sm:[--w:270px]
+                lg:[--w:290px]
+                [--h:calc(var(--w)*0.866)]
+              "
+            >
+              {coordinators.map((member, i) => (
                 <li
                   key={member.name}
-                  style={cellVars(i)}
-                  className="pointer-events-none col-start-(--c2) row-start-(--r2) row-span-2 h-(--h) w-(--w) sm:col-start-(--c3) sm:row-start-(--r3) lg:col-start-(--c5) lg:row-start-(--r5)"
+                  className="pointer-events-none h-(--h) w-(--w)"
                 >
                   <HexTile member={member} shade={i} />
                 </li>
               ))}
             </ul>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* =====================================================
-          FACULTY MENTORS
-      ===================================================== */}
-      <section className="bg-[#F7F4EE] px-6 py-20 text-[#141B2A] sm:px-10 lg:px-16 lg:py-24">
-        <div className="mx-auto max-w-[1000px]">
-          <h2 className="text-3xl font-black tracking-tight sm:text-4xl">
-            Faculty Mentors
-          </h2>
-          <ul className="mt-8 grid border-t border-[#141B2A]/15 md:grid-cols-2 md:gap-x-12">
-            {mentors.map((member) => (
-              <li key={member.name} className="flex items-center gap-5 border-b border-[#141B2A]/15 py-6">
-                <div aria-hidden="true" className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#0B5CAB] text-xl font-bold text-[#0B5CAB]">
-                  {member.image ? (
-                    <Image src={member.image} alt="" fill sizes="80px" className="object-cover" />
-                  ) : (
-                    member.name.split(" ").slice(0, 2).map((part) => part[0]).join("")
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-xl font-bold leading-tight">{member.name}</h3>
-                  <p className="mt-1 text-base leading-6 text-[#141B2A]/70">{member.description}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-      <Footer />
-
+        {/* Scroll runway so Faculty Coordinators scrolls off and leaves only the centered club logo */}
+        <div aria-hidden="true" className="h-[100svh]" />
+      </div>
     </main>
   );
 }
