@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Calendar, Clock, MapPin, Tag } from "lucide-react";
 
 import SiteHeader from "@/components/header/SiteHeader";
 import Footer from "@/components/footer/Footer";
@@ -16,10 +16,14 @@ type EventItem = {
   date?: string;
   venue?: string;
   href?: string;
+  ctaLabel?: string;
   featured?: boolean;
+  image?: string;
+  imageAlt?: string;
 };
 
 const events: EventItem[] = [
+  // Add href: "https://..." to switch the button to a live magnetic link.
   {
     number: "01",
     status: "UPCOMING",
@@ -29,7 +33,19 @@ const events: EventItem[] = [
       "A live club game night with rounds where players join from their phones via QR code.",
     date: "First week of January 2027",
     featured: true,
+    image:"/events/krillion.jpg"
   },
+  {
+    number: "01",
+    status: "PAST",
+    category: "GAME NIGHT",
+    title: "Krillion",
+    description:
+      "A live club game night with rounds where players join from their phones via QR code.",
+    date: "First week of January 2027",
+    featured: true,
+  },
+  
   
 ];
 
@@ -107,58 +123,49 @@ function isSafeExternalHref(href: string) {
   }
 }
 
-function renderEventLink(href: string, title: string, sizeClass: string) {
-  const linkClassName = `
-    group
-    flex
-    ${sizeClass}
-    shrink-0
-    items-center
-    justify-center
-    rounded-full
-    border
-    border-white/10
-    text-white/40
-    transition
-    duration-300
-    hover:border-[#69D7FF]/40
-    hover:text-[#69D7FF]
-    active:scale-[0.97]
-    motion-reduce:active:scale-100
-  `;
+function renderEventLink(event: EventItem) {
+  if (!event.href) {
+    return null;
+  }
 
-  if (isSafeInternalHref(href)) {
+  const label = event.ctaLabel ?? "Register";
+  const linkClassName =
+    "group inline-flex w-fit items-center gap-2 rounded-lg bg-[#00A1E0] px-5 py-2.5 text-sm font-semibold leading-none text-[#050B18] transition-colors duration-150 hover:bg-[#69D7FF] active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#69D7FF]/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#071326]";
+
+  if (isSafeInternalHref(event.href)) {
     return (
       <Link
-        href={href}
-        aria-label={`View ${title}`}
+        href={event.href}
+        aria-label={`${label} for ${event.title}`}
         onPointerMove={handleMagneticPointerMove}
         onPointerLeave={handleMagneticPointerReset}
         onPointerCancel={handleMagneticPointerReset}
         className={linkClassName}
       >
+        <span>{label}</span>
         <ArrowRight
-          className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transform-none"
+          className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none"
           aria-hidden="true"
         />
       </Link>
     );
   }
 
-  if (isSafeExternalHref(href)) {
+  if (isSafeExternalHref(event.href)) {
     return (
       <a
-        href={href}
+        href={event.href}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Open ${title}`}
+        aria-label={`${label} for ${event.title}`}
         onPointerMove={handleMagneticPointerMove}
         onPointerLeave={handleMagneticPointerReset}
         onPointerCancel={handleMagneticPointerReset}
         className={linkClassName}
       >
+        <span>{label}</span>
         <ArrowRight
-          className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transform-none"
+          className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none"
           aria-hidden="true"
         />
       </a>
@@ -203,12 +210,18 @@ export default function EventsPage() {
       return;
     }
 
-    const rafId = window.requestAnimationFrame(() => {
-      el.style.transform = "scaleX(1)";
+    let outerRafId = 0;
+    let innerRafId = 0;
+
+    outerRafId = window.requestAnimationFrame(() => {
+      innerRafId = window.requestAnimationFrame(() => {
+        el.style.transform = "scaleX(1)";
+      });
     });
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      window.cancelAnimationFrame(outerRafId);
+      window.cancelAnimationFrame(innerRafId);
     };
   }, []);
 
@@ -289,8 +302,13 @@ export default function EventsPage() {
       return;
     }
 
+    const el =
+      event.currentTarget.querySelector<HTMLElement>("[data-poster-inner]");
+    if (!el) {
+      return;
+    }
+
     const state = tiltStateRef.current;
-    const el = event.currentTarget;
     const now = performance.now();
 
     if (state.activeEl !== el) {
@@ -310,8 +328,8 @@ export default function EventsPage() {
     const dt = Math.max(8, now - state.lastTime);
     const vx = (event.clientX - state.lastX) / dt;
     const vy = (event.clientY - state.lastY) / dt;
-    const ry = Math.max(-2.5, Math.min(2.5, vx * 2.2));
-    const rx = Math.max(-2.5, Math.min(2.5, -vy * 2.2));
+    const ry = Math.max(-2, Math.min(2, vx * 2.2));
+    const rx = Math.max(-2, Math.min(2, -vy * 2.2));
 
     el.style.transition = "transform 90ms ease-out";
     el.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
@@ -339,11 +357,16 @@ export default function EventsPage() {
       state.timerId = null;
     }
 
-    if (state.activeEl === event.currentTarget) {
+    const el =
+      event.currentTarget.querySelector<HTMLElement>("[data-poster-inner]");
+    if (!el) {
+      return;
+    }
+
+    if (state.activeEl === el) {
       state.activeEl = null;
     }
 
-    const el = event.currentTarget;
     el.style.transition = "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)";
     el.style.transform = "perspective(900px) rotateX(0deg) rotateY(0deg)";
   }
@@ -410,19 +433,19 @@ export default function EventsPage() {
       {/* =====================================================
           EVENTS
       ===================================================== */}
-      <section className="bg-[#050B18] px-6 py-16 sm:px-10 lg:px-16 lg:py-20">
-        <div className="mx-auto max-w-[1500px]">
-          {/* Header */}
-          <div className="relative flex flex-col gap-4 pb-5 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-3xl font-semibold tracking-[-0.02em] text-white sm:text-4xl">
+      <section className="bg-[#050B18]">
+        <div className="mx-auto flex w-full max-w-[1500px] flex-col px-4 py-12 sm:px-8 sm:py-14 md:min-h-[70svh] lg:px-14 lg:py-16">
+          {/* Header Row */}
+          <div className="relative flex flex-col gap-4 pb-6 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="text-3xl font-semibold tracking-[-0.025em] text-white sm:text-4xl">
               Events
             </h2>
 
-            {/* Filter Segmented Button */}
+            {/* Gliding Pill Segmented Button */}
             <div
               role="group"
               aria-label="Filter events"
-              className="relative inline-grid grid-cols-3 self-start rounded-full border border-white/20 bg-[#050B18] p-[3px] sm:self-auto"
+              className="relative inline-grid w-full max-w-[300px] grid-cols-3 rounded-full border border-white/20 bg-[#050B18] p-[3px]"
             >
               <span
                 aria-hidden="true"
@@ -447,7 +470,7 @@ export default function EventsPage() {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setActiveFilter(filter)}
-                    className={`relative z-10 rounded-full bg-transparent px-3 py-1.5 text-center text-xs leading-none whitespace-nowrap transition-colors duration-150 active:scale-[0.96] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#69D7FF]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050B18] sm:px-5 sm:py-2 sm:text-sm ${
+                    className={`relative z-10 rounded-full bg-transparent px-2.5 py-2 text-center text-xs leading-none whitespace-nowrap transition-colors duration-150 active:scale-[0.96] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#69D7FF]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050B18] sm:text-[13px] lg:px-3.5 ${
                       isActive
                         ? "font-semibold text-[#050B18]"
                         : "font-medium text-white/55 hover:text-white/85"
@@ -462,136 +485,172 @@ export default function EventsPage() {
             <span
               ref={dividerRef}
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 left-0 right-0 h-px origin-left scale-x-0 bg-white/10 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:scale-x-100 motion-reduce:transition-none"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-white/15 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:scale-x-100 motion-reduce:transition-none"
             />
           </div>
 
-          {/* Open Metro Route Spine */}
-          <div ref={resultsRef} className="mt-10 sm:mt-14">
+          {/* Card Stack / Empty State */}
+          <div ref={resultsRef} className="flex flex-1 flex-col">
             {filteredEvents.length === 0 ? (
-              <div
-                data-event-item
-                className="grid grid-cols-[24px_1fr] gap-x-4 py-2 md:grid-cols-[190px_56px_1fr] md:gap-x-0"
-              >
-                <div className="hidden md:block" />
-                <div
-                  aria-hidden="true"
-                  className="flex flex-col items-center pt-1"
-                >
-                  <span className="h-3 w-3 rounded-full border border-white/25 bg-[#050B18]" />
-                  <span className="mt-2 h-8 w-0 border-l-2 border-dashed border-white/15" />
+              <div className="mt-8 grid min-h-[420px] w-full flex-1 grid-cols-1 overflow-hidden rounded-2xl border border-white/10 bg-[#071326] sm:mt-10 sm:min-h-[460px] lg:min-h-[480px] lg:max-h-[580px] lg:grid-cols-2">
+                {/* Empty Left Panel */}
+                <div className="flex flex-col justify-center p-7 sm:p-10 lg:p-12">
+                  <p
+                    data-event-item
+                    className="text-lg font-semibold tracking-[-0.015em] text-white/75 sm:text-xl"
+                  >
+                    No past events yet.
+                  </p>
                 </div>
-                <p className="text-sm text-white/50">
-                  No completed stops yet.
-                </p>
+
+                {/* Empty Right Panel */}
+                <div className="relative min-h-[220px] border-t border-white/10 bg-[#061A40] lg:min-h-full lg:border-l lg:border-t-0">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 opacity-60"
+                    style={{
+                      backgroundImage:
+                        "linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)",
+                      backgroundSize: "36px 36px",
+                    }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-6 rounded-lg border border-dashed border-white/15 sm:inset-8"
+                  />
+                </div>
               </div>
             ) : (
-              <div>
+              <div className="mt-8 flex flex-1 flex-col gap-6 sm:mt-10">
                 {filteredEvents.map((event, index) => {
-                  const isFirst = index === 0;
-                  const isLast = index === filteredEvents.length - 1;
-                  const actionLink = event.href
-                    ? renderEventLink(event.href, event.title, "h-10 w-10")
-                    : null;
+                  const isSingle = filteredEvents.length === 1;
+                  const actionLink = renderEventLink(event);
+                  const actionSlot = actionLink ?? (
+                    <button
+                      type="button"
+                      disabled
+                      aria-disabled="true"
+                      className="inline-flex w-fit cursor-not-allowed items-center justify-center rounded-lg border border-[#69D7FF]/20 bg-[#0B2038] px-5 py-2.5 text-sm font-medium leading-none text-[#6D8EA3]"
+                    >
+                      {event.ctaLabel ?? "Register"}
+                    </button>
+                  );
+                  const safeImage =
+                    event.image &&
+                    (isSafeInternalHref(event.image) ||
+                      isSafeExternalHref(event.image))
+                      ? event.image
+                      : null;
 
                   return (
                     <article
-                      key={event.number}
+                      key={`${event.number}-${index}`}
                       data-event-item
-                      onPointerMove={handleTiltPointerMove}
-                      onPointerLeave={handleTiltPointerReset}
-                      onPointerCancel={handleTiltPointerReset}
-                      className="grid grid-cols-[24px_1fr] gap-x-4 md:grid-cols-[190px_56px_1fr] md:gap-x-0"
+                      className={`grid w-full grid-cols-1 overflow-hidden rounded-2xl border border-white/10 bg-[#071326] lg:grid-cols-2 ${
+                        isSingle
+                          ? "min-h-[420px] flex-1 sm:min-h-[460px] lg:min-h-[480px] lg:max-h-[580px]"
+                          : "lg:min-h-[380px]"
+                      }`}
                     >
-                      {/* Date & Venue */}
-                      <div
-                        className={`col-start-2 row-start-1 md:col-start-1 md:mb-0 md:pr-6 md:pt-0.5 md:text-right ${
-                          event.date || event.venue ? "mb-1" : ""
-                        }`}
-                      >
-                        {event.date && (
-                          <p className="text-sm font-medium leading-snug text-white/70">
-                            {event.date}
-                          </p>
-                        )}
-                        {event.venue && (
-                          <p className="mt-1 text-xs text-white/45">
-                            {event.venue}
-                          </p>
-                        )}
-                      </div>
+                      {/* Left 50% Panel — Details */}
+                      <div className="flex flex-col justify-between gap-8 p-7 sm:p-10 lg:p-12">
+                        <div>
+                          {event.category && (
+                            <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#69D7FF]/20 bg-[#00A1E0]/10 px-3 py-1 text-xs font-medium text-[#69D7FF]">
+                              <Tag
+                                className="h-3.5 w-3.5 shrink-0"
+                                aria-hidden="true"
+                              />
+                              {formatCategory(event.category)}
+                            </span>
+                          )}
 
-                      {/* Route Spine */}
-                      <div
-                        aria-hidden="true"
-                        className="relative col-start-1 row-span-2 row-start-1 flex flex-col items-center md:col-start-2 md:row-span-1"
-                      >
-                        {!isFirst && (
-                          <span className="h-1.5 w-[2px] shrink-0 bg-white/20" />
-                        )}
-                        <div
-                          className={`relative flex w-full items-center justify-center ${
-                            isFirst ? "mt-1.5" : ""
-                          }`}
-                        >
-                          <span
-                            className={`z-10 h-3.5 w-3.5 shrink-0 rounded-full ${
-                              event.status === "UPCOMING"
-                                ? "border-2 border-[#69D7FF] bg-[#050B18]"
-                                : "bg-white/75"
-                            }`}
-                          />
-                          <span className="absolute left-1/2 hidden h-px w-5 translate-x-[7px] bg-white/25 md:block" />
-                        </div>
-                        {!isLast ? (
-                          <span className="min-h-[2.5rem] w-[2px] flex-1 bg-white/20" />
-                        ) : event.status === "UPCOMING" ? (
-                          <span className="mt-1 h-16 w-0 border-l-2 border-dashed border-white/20" />
-                        ) : (
-                          <span className="mt-3 h-0.5 w-3 bg-white/25" />
-                        )}
-                      </div>
-
-                      {/* Content */}
-                      <div
-                        className={`col-start-2 row-start-2 md:col-start-3 md:row-start-1 ${
-                          isLast ? "pb-4" : "pb-12 sm:pb-14"
-                        }`}
-                      >
-                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                          <h3 className="text-2xl font-semibold leading-tight tracking-[-0.015em] text-white sm:text-[26px]">
+                          <h3 className="mt-5 text-3xl font-semibold leading-[1.08] tracking-[-0.025em] text-white sm:text-4xl lg:text-5xl">
                             {event.title}
                           </h3>
-                          {event.category && (
-                            <>
-                              <span
-                                className="text-white/30"
+
+                          <div className="mt-5 flex flex-col gap-2.5 text-sm text-white/75">
+                            {event.date && (
+                              <div className="flex items-center gap-2.5">
+                                <Calendar
+                                  className="h-4 w-4 shrink-0 text-white/45"
+                                  aria-hidden="true"
+                                />
+                                <span>{event.date}</span>
+                              </div>
+                            )}
+
+                            <div className="flex items-center gap-2.5">
+                              <Clock
+                                className={`h-4 w-4 shrink-0 ${
+                                  event.status === "UPCOMING"
+                                    ? "text-[#69D7FF]"
+                                    : "text-white/40"
+                                }`}
                                 aria-hidden="true"
-                              >
-                                ·
+                              />
+                              <span>
+                                {event.status === "UPCOMING"
+                                  ? "Upcoming"
+                                  : "Past"}
                               </span>
-                              <span className="text-sm font-medium text-white/55">
-                                {formatCategory(event.category)}
-                              </span>
-                            </>
-                          )}
-                          <span
-                            className={`text-xs font-medium ${
-                              event.status === "UPCOMING"
-                                ? "text-[#69D7FF]"
-                                : "text-white/40"
-                            }`}
-                          >
-                            {filterLabels[event.status]}
-                          </span>
+                            </div>
+
+                            {event.venue && (
+                              <div className="flex items-center gap-2.5">
+                                <MapPin
+                                  className="h-4 w-4 shrink-0 text-white/45"
+                                  aria-hidden="true"
+                                />
+                                <span>{event.venue}</span>
+                              </div>
+                            )}
+                          </div>
+
+                          <p className="mt-6 max-w-lg text-sm leading-relaxed text-white/60 sm:text-base">
+                            {event.description}
+                          </p>
                         </div>
 
-                        <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-white/60 sm:text-[15px]">
-                          {event.description}
-                        </p>
+                        {actionSlot && (
+                          <div className="mt-auto pt-2">{actionSlot}</div>
+                        )}
+                      </div>
 
-                        {actionLink && (
-                          <div className="mt-3">{actionLink}</div>
+                      {/* Right 50% Panel — Visual Poster */}
+                      <div
+                        onPointerMove={handleTiltPointerMove}
+                        onPointerLeave={handleTiltPointerReset}
+                        onPointerCancel={handleTiltPointerReset}
+                        className="relative min-h-[260px] overflow-hidden border-t border-white/10 bg-[#061A40] sm:min-h-[320px] lg:min-h-full lg:border-l lg:border-t-0"
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0"
+                          style={{
+                            backgroundImage:
+                              "linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)",
+                            backgroundSize: "36px 36px",
+                          }}
+                        />
+                        {safeImage ? (
+                          <div className="relative flex h-full min-h-[260px] items-center justify-center p-4 sm:min-h-[320px] sm:p-6 lg:min-h-full">
+                            <div data-poster-inner>
+                              <img
+                                src={safeImage}
+                                alt={
+                                  event.imageAlt ?? `${event.title} event poster`
+                                }
+                                loading={index === 0 ? "eager" : "lazy"}
+                                className="max-h-[440px] w-auto max-w-full rounded-lg border border-white/10 object-contain lg:max-h-[500px]"
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-5 rounded-lg border border-white/10 sm:inset-7"
+                          />
                         )}
                       </div>
                     </article>
