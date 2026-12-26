@@ -17,13 +17,12 @@ type EventItem = {
   venue?: string;
   href?: string;
   ctaLabel?: string;
-  featured?: boolean;
   image?: string;
   imageAlt?: string;
 };
 
 const events: EventItem[] = [
-  // Add href: "https://..." to switch the button to a live magnetic link.
+  // Add href to switch the button to a live magnetic link.
   {
     number: "01",
     status: "UPCOMING",
@@ -32,21 +31,7 @@ const events: EventItem[] = [
     description:
       "A live club game night with rounds where players join from their phones via QR code.",
     date: "First week of January 2027",
-    featured: true,
-    image:"/events/krillion.jpg"
   },
-  {
-    number: "01",
-    status: "PAST",
-    category: "GAME NIGHT",
-    title: "Krillion",
-    description:
-      "A live club game night with rounds where players join from their phones via QR code.",
-    date: "First week of January 2027",
-    featured: true,
-  },
-  
-  
 ];
 
 const filters = ["ALL", "UPCOMING", "PAST"] as const;
@@ -81,46 +66,85 @@ function canUsePointerMotion() {
   );
 }
 
+function hasControlChar(value: string) {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isSafeInternalHref(href: string) {
+  if (
+    href.length === 0 ||
+    href !== href.trim() ||
+    hasControlChar(href) ||
+    !href.startsWith("/") ||
+    href.startsWith("//") ||
+    href.includes("\\")
+  ) {
+    return false;
+  }
+
+  try {
+    const parsed = new URL(href, "https://example.invalid");
+    if (parsed.origin !== "https://example.invalid") {
+      return false;
+    }
+
+    const decodedPath = decodeURIComponent(parsed.pathname).toLowerCase();
+    if (
+      decodedPath === "/events/krillion/host" ||
+      decodedPath.startsWith("/events/krillion/host/")
+    ) {
+      return false;
+    }
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isSafeExternalHref(href: string) {
+  if (href.length === 0 || href !== href.trim() || hasControlChar(href)) {
+    return false;
+  }
+
+  try {
+    return new URL(href).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+const magneticOffsets = new WeakMap<HTMLElement, { x: number; y: number }>();
+
 function handleMagneticPointerMove(event: React.PointerEvent<HTMLElement>) {
   if (!canUsePointerMotion()) {
     return;
   }
 
   const el = event.currentTarget;
+  const offset = magneticOffsets.get(el) ?? { x: 0, y: 0 };
   const rect = el.getBoundingClientRect();
-  const offsetX = Math.max(
-    -6,
-    Math.min(6, (event.clientX - (rect.left + rect.width / 2)) * 0.18)
-  );
-  const offsetY = Math.max(
-    -4,
-    Math.min(4, (event.clientY - (rect.top + rect.height / 2)) * 0.18)
-  );
+  const centerX = rect.left - offset.x + rect.width / 2;
+  const centerY = rect.top - offset.y + rect.height / 2;
+  const offsetX = Math.max(-6, Math.min(6, (event.clientX - centerX) * 0.18));
+  const offsetY = Math.max(-4, Math.min(4, (event.clientY - centerY) * 0.18));
 
+  magneticOffsets.set(el, { x: offsetX, y: offsetY });
   el.style.transition = "transform 100ms ease-out";
   el.style.transform = `translate3d(${offsetX.toFixed(2)}px, ${offsetY.toFixed(2)}px, 0)`;
 }
 
-function handleMagneticPointerReset(event: React.PointerEvent<HTMLElement>) {
+function handleMagneticPointerReset(event: React.SyntheticEvent<HTMLElement>) {
   const el = event.currentTarget;
+  magneticOffsets.set(el, { x: 0, y: 0 });
   el.style.transition = "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)";
   el.style.transform = "";
-}
-
-function isSafeInternalHref(href: string) {
-  return (
-    href.startsWith("/") &&
-    !href.startsWith("//") &&
-    !href.toLowerCase().startsWith("/events/krillion/host")
-  );
-}
-
-function isSafeExternalHref(href: string) {
-  try {
-    return new URL(href).protocol === "https:";
-  } catch {
-    return false;
-  }
 }
 
 function renderEventLink(event: EventItem) {
@@ -140,6 +164,7 @@ function renderEventLink(event: EventItem) {
         onPointerMove={handleMagneticPointerMove}
         onPointerLeave={handleMagneticPointerReset}
         onPointerCancel={handleMagneticPointerReset}
+        onBlur={handleMagneticPointerReset}
         className={linkClassName}
       >
         <span>{label}</span>
@@ -161,6 +186,7 @@ function renderEventLink(event: EventItem) {
         onPointerMove={handleMagneticPointerMove}
         onPointerLeave={handleMagneticPointerReset}
         onPointerCancel={handleMagneticPointerReset}
+        onBlur={handleMagneticPointerReset}
         className={linkClassName}
       >
         <span>{label}</span>
@@ -177,6 +203,7 @@ function renderEventLink(event: EventItem) {
 
 export default function EventsPage() {
   const [activeFilter, setActiveFilter] = useState<Filter>("ALL");
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   const activeIndex = Math.max(0, filters.indexOf(activeFilter));
   const pillInnerRef = useRef<HTMLSpanElement | null>(null);
@@ -201,27 +228,21 @@ export default function EventsPage() {
 
   useEffect(() => {
     const el = dividerRef.current;
-    if (!el) {
+    if (!el || prefersReducedMotion() || typeof el.animate !== "function") {
       return;
     }
 
-    if (prefersReducedMotion()) {
-      el.style.transform = "scaleX(1)";
-      return;
-    }
-
-    let outerRafId = 0;
-    let innerRafId = 0;
-
-    outerRafId = window.requestAnimationFrame(() => {
-      innerRafId = window.requestAnimationFrame(() => {
-        el.style.transform = "scaleX(1)";
-      });
-    });
+    const animation = el.animate(
+      [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+      {
+        duration: 500,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        fill: "backwards",
+      }
+    );
 
     return () => {
-      window.cancelAnimationFrame(outerRafId);
-      window.cancelAnimationFrame(innerRafId);
+      animation.cancel();
     };
   }, []);
 
@@ -237,6 +258,8 @@ export default function EventsPage() {
   }, []);
 
   useEffect(() => {
+    const tiltState = tiltStateRef.current;
+
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
       return;
@@ -289,6 +312,16 @@ export default function EventsPage() {
         window.clearTimeout(squashTimerRef.current);
         squashTimerRef.current = null;
       }
+
+      if (tiltState.timerId !== null) {
+        window.clearTimeout(tiltState.timerId);
+        tiltState.timerId = null;
+      }
+      if (tiltState.activeEl) {
+        tiltState.activeEl.style.transform = "";
+        tiltState.activeEl = null;
+      }
+      tiltState.lastTime = 0;
 
       for (const animation of activeAnimationsRef.current) {
         animation.cancel();
@@ -485,7 +518,7 @@ export default function EventsPage() {
             <span
               ref={dividerRef}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-white/15 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:scale-x-100 motion-reduce:transition-none"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-px origin-left bg-white/15"
             />
           </div>
 
@@ -532,7 +565,8 @@ export default function EventsPage() {
                       aria-disabled="true"
                       className="inline-flex w-fit cursor-not-allowed items-center justify-center rounded-lg border border-[#69D7FF]/20 bg-[#0B2038] px-5 py-2.5 text-sm font-medium leading-none text-[#6D8EA3]"
                     >
-                      {event.ctaLabel ?? "Register"}
+                      {event.ctaLabel ??
+                        (event.status === "PAST" ? "Ended" : "Register")}
                     </button>
                   );
                   const safeImage =
@@ -541,14 +575,16 @@ export default function EventsPage() {
                       isSafeExternalHref(event.image))
                       ? event.image
                       : null;
+                  const showImage =
+                    safeImage !== null && !failedImages[safeImage];
 
                   return (
                     <article
-                      key={`${event.number}-${index}`}
+                      key={event.number}
                       data-event-item
                       className={`grid w-full grid-cols-1 overflow-hidden rounded-2xl border border-white/10 bg-[#071326] lg:grid-cols-2 ${
                         isSingle
-                          ? "min-h-[420px] flex-1 sm:min-h-[460px] lg:min-h-[480px] lg:max-h-[580px]"
+                          ? "min-h-[420px] flex-1 sm:min-h-[460px] lg:min-h-[480px]"
                           : "lg:min-h-[380px]"
                       }`}
                     >
@@ -633,7 +669,7 @@ export default function EventsPage() {
                             backgroundSize: "36px 36px",
                           }}
                         />
-                        {safeImage ? (
+                        {showImage ? (
                           <div className="relative flex h-full min-h-[260px] items-center justify-center p-4 sm:min-h-[320px] sm:p-6 lg:min-h-full">
                             <div data-poster-inner>
                               <img
@@ -642,6 +678,13 @@ export default function EventsPage() {
                                   event.imageAlt ?? `${event.title} event poster`
                                 }
                                 loading={index === 0 ? "eager" : "lazy"}
+                                onError={() =>
+                                  setFailedImages((prev) =>
+                                    prev[safeImage]
+                                      ? prev
+                                      : { ...prev, [safeImage]: true }
+                                  )
+                                }
                                 className="max-h-[440px] w-auto max-w-full rounded-lg border border-white/10 object-contain lg:max-h-[500px]"
                               />
                             </div>
@@ -698,7 +741,8 @@ export default function EventsPage() {
             onPointerMove={handleMagneticPointerMove}
             onPointerLeave={handleMagneticPointerReset}
             onPointerCancel={handleMagneticPointerReset}
-            className="group mt-7 inline-flex items-center gap-4 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-[#061A40] transition duration-300 hover:-translate-y-1 hover:shadow-xl active:scale-[0.97] motion-reduce:active:scale-100"
+            onBlur={handleMagneticPointerReset}
+            className="group mt-7 inline-flex items-center gap-4 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-[#061A40] transition duration-300 hover:-translate-y-1 hover:shadow-xl active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#69D7FF]/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B5CAB]"
           >
             JOIN SALESFORCE CAMPUS CLUB
             <ArrowRight
