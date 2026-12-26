@@ -1,14 +1,14 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { normalize } from "@krillion/shared";
 import type {
   ContentAnswer,
   ContentQuestion,
   GameContent,
-  ValidationRuleExample,
+  ValidationExample,
   ValidationRules,
 } from "./contracts.js";
-import { normalize } from "./normalize.js";
 
 export class AliasConflictError extends Error {
   constructor(
@@ -61,7 +61,7 @@ function asStringArray(value: unknown, field: string): string[] {
   return value.map((item, idx) => asNonEmptyString(item, `${field}[${idx}]`));
 }
 
-function parseExample(value: unknown, field: string): ValidationRuleExample {
+function parseExample(value: unknown, field: string): ValidationExample {
   if (!isRecord(value)) {
     throw new ContentValidationError(`Expected object for ${field}.`);
   }

@@ -1,0 +1,81 @@
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 6px 16px 60px;
+}
+
+.gauge {
+  width: 100%;
+}
+
+.sonarStage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+}
+
+.console {
+  composes: frame from "./components/PixelFrame.module.css";
+  width: calc(100% - 8px);
+  padding: 20px 22px;
+}
+
+.title {
+  margin: 0 0 10px;
+  font-size: clamp(24px, 5.4vw, 32px);
+  font-weight: 700;
+  line-height: 1.15;
+  color: #f1fffc;
+}
+
+.answerLabel {
+  margin: 0;
+  color: #bfd9e0;
+}
+
+.answerValue {
+  margin: 2px 0 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #ffce7d;
+  overflow-wrap: anywhere;
+}
+
+.scanBar {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 3px;
+  margin-top: 18px;
+}
+
+.scanBar i {
+  height: 8px;
+  background: #6ff0e0;
+  opacity: 0.14;
+  animation: ping 1.44s steps(4, end) infinite;
+}
+
+@keyframes ping {
+  0% {
+    opacity: 1;
+  }
+  45%,
+  100% {
+    opacity: 0.14;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scanBar i {
+    animation: none;
+    opacity: 0.5;
+  }
+}

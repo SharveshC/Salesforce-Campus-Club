@@ -33,6 +33,7 @@
   "exclude": [
     "node_modules",
     "app/events/krillion/apps/server",
-    "app/events/krillion/infra"
+    "app/events/krillion/infra",
+    "app/events/krillion/packages/shared"
   ]
 }

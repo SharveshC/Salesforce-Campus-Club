@@ -1,4 +1,5 @@
 import { pathToFileURL } from "node:url";
+import { normalize } from "@krillion/shared";
 import { createPool, type DbPool } from "./client.js";
 import {
   AliasConflictError,
@@ -6,7 +7,6 @@ import {
   validateGameContent,
 } from "./contentLoader.js";
 import type { GameContent } from "./contracts.js";
-import { normalize } from "./normalize.js";
 
 export interface SeedSummary {
   gameId: string;

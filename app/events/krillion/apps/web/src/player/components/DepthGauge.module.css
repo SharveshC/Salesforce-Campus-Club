@@ -1,0 +1,66 @@
+.gauge {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  background: #071527;
+}
+
+.readout {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 6px;
+  white-space: nowrap;
+}
+
+.label {
+  color: #a9cdd6;
+}
+
+.value {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  color: #f1fffc;
+}
+
+.delta {
+  color: #7af0bf;
+}
+
+.zone {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zone::first-letter {
+  text-transform: uppercase;
+}
+
+.lamps {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: 2px;
+  padding: 4px;
+  background: #030a16;
+}
+
+.lamps i {
+  height: 8px;
+  background: #12293b;
+}
+
+.compact .value {
+  font-size: 24px;
+}
+
+.compact .lamps i {
+  height: 6px;
+}
+
+@media (max-width: 480px) {
+  .compact .zone {
+    display: none;
+  }
+}

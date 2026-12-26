@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { normalize } from "@krillion/shared";
 import { describe, expect, it } from "vitest";
 import { AliasConflictError, validateGameContent } from "./contentLoader.js";
 import type { GameContent } from "./contracts.js";
-import { normalize } from "./normalize.js";
 import { createInMemoryRepo } from "./repo.js";
 
 const sampleContent: GameContent = {

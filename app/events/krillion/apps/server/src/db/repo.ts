@@ -1,13 +1,14 @@
 import { createHash, randomUUID } from "node:crypto";
+import { normalize } from "@krillion/shared";
 import { checkDbHealth, createPool, type DbClient, type DbPool } from "./client.js";
 import { AliasConflictError, validateGameContent } from "./contentLoader.js";
 import type {
   Answer,
-  FinalizedSubmissionInput,
+  FinalizedSubmissionRow,
   GameContent,
   KrillionRepo,
   Question,
-  RoundScoreInput,
+  RoundScoreRow,
   RoundState,
   SubmissionRecord,
   UnqueuedSubmission,
@@ -17,7 +18,6 @@ import type {
   VerdictStatus,
   VerificationJobStatus,
 } from "./contracts.js";
-import { normalize } from "./normalize.js";
 
 function isPgError(err: unknown): err is { code?: string; constraint?: string } {
   return typeof err === "object" && err !== null && "code" in err;
@@ -499,7 +499,7 @@ export function createRepoFromPool(pool: DbPool): KrillionRepo {
 
     async saveRoundScores(
       roundId: string,
-      rows: RoundScoreInput[]
+      rows: RoundScoreRow[]
     ): Promise<void> {
       if (rows.length === 0) {
         return;
@@ -527,7 +527,7 @@ export function createRepoFromPool(pool: DbPool): KrillionRepo {
       });
     },
 
-    async saveSubmissions(rows: FinalizedSubmissionInput[]): Promise<void> {
+    async saveSubmissions(rows: FinalizedSubmissionRow[]): Promise<void> {
       if (rows.length === 0) {
         return;
       }
@@ -788,7 +788,7 @@ export function createInMemoryRepo(rawContent: GameContent): KrillionRepo {
     string,
     { status: VerificationJobStatus; attempts: number; lastError: string | null }
   >();
-  const roundScores = new Map<string, Map<string, RoundScoreInput>>();
+  const roundScores = new Map<string, Map<string, RoundScoreRow>>();
   const snapshots = new Map<string, { snapshot: unknown; createdAt: number }[]>();
 
   games.set(content.gameId, { id: content.gameId, title: content.title });
@@ -1053,11 +1053,11 @@ export function createInMemoryRepo(rawContent: GameContent): KrillionRepo {
 
     async saveRoundScores(
       roundId: string,
-      rows: RoundScoreInput[]
+      rows: RoundScoreRow[]
     ): Promise<void> {
       let byPlayer = roundScores.get(roundId);
       if (!byPlayer) {
-        byPlayer = new Map<string, RoundScoreInput>();
+        byPlayer = new Map<string, RoundScoreRow>();
         roundScores.set(roundId, byPlayer);
       }
       for (const row of rows) {
@@ -1065,7 +1065,7 @@ export function createInMemoryRepo(rawContent: GameContent): KrillionRepo {
       }
     },
 
-    async saveSubmissions(rows: FinalizedSubmissionInput[]): Promise<void> {
+    async saveSubmissions(rows: FinalizedSubmissionRow[]): Promise<void> {
       for (const row of rows) {
         const key = `${row.roundId}:${row.playerId}`;
         const existing = submissionsByRoundPlayer.get(key);

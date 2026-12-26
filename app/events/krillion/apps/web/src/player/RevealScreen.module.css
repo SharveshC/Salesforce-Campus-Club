@@ -1,0 +1,286 @@
+.main {
+  --tier: #7af0bf;
+  display: grid;
+  grid-template-areas: "dist dive board";
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 1.05fr) minmax(0, 1fr);
+  flex: 1;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 20px 56px;
+}
+
+.tier_valid,
+.tier_common {
+  --tier: #5fd6b8;
+}
+
+.tier_uncommon {
+  --tier: #58b4ff;
+}
+
+.tier_rare {
+  --tier: #b98bff;
+}
+
+.tier_epic {
+  --tier: #ff7ad0;
+}
+
+.tier_legendary {
+  --tier: #ffd65a;
+}
+
+.tier_invalid {
+  --tier: #ff8a84;
+}
+
+.tier_none {
+  --tier: #a9bcc8;
+}
+
+.dive {
+  grid-area: dive;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  min-width: 0;
+  text-align: center;
+  text-shadow: 0 3px 0 #02060f;
+}
+
+.answer {
+  max-width: 100%;
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+  color: #ffce7d;
+  overflow-wrap: anywhere;
+}
+
+.shaft {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(180px, 30vh, 280px);
+}
+
+.depth {
+  margin: 0;
+  font-size: clamp(64px, 9vw, 104px);
+  font-weight: 700;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+  color: #f1fffc;
+}
+
+.depth span {
+  margin-left: 8px;
+  font-size: 0.4em;
+  color: #a9cdd6;
+}
+
+.verdict {
+  min-height: 118px;
+  margin-top: 14px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 14px 4px;
+  background: var(--tier);
+  color: #0b0d1a;
+  font-size: 20px;
+  font-weight: 700;
+  text-shadow: none;
+  animation: stamp 0.36s steps(5, end) both;
+}
+
+.headline {
+  margin: 8px 0 0;
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--tier);
+}
+
+.caption {
+  margin: 4px 0 0;
+}
+
+.results {
+  composes: frame from "./components/PixelFrame.module.css";
+  --edge: #24617a;
+  margin-top: 14px;
+  padding: 12px 24px;
+  text-shadow: none;
+}
+
+.landed .results {
+  --edge: var(--tier);
+}
+
+.stats {
+  display: flex;
+  justify-content: center;
+  gap: clamp(20px, 4vw, 40px);
+  margin: 0;
+}
+
+.stats dt {
+  color: #a9cdd6;
+}
+
+.stats dd {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: #f1fffc;
+}
+
+.matched {
+  margin: 8px 0 0;
+  color: #bfd9e0;
+}
+
+.distSlot {
+  grid-area: dist;
+  min-width: 0;
+  animation: riseIn 0.45s steps(7, end) 0.5s both;
+}
+
+.boardSlot {
+  grid-area: board;
+  min-width: 0;
+  animation: riseIn 0.45s steps(7, end) 0.7s both;
+}
+
+.distPanel {
+  composes: frame from "./components/PixelFrame.module.css";
+  padding: 14px 16px;
+}
+
+.distPanel h2 {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #f1fffc;
+}
+
+.distPanel ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.distPanel li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+}
+
+.distLabel {
+  overflow-wrap: anywhere;
+}
+
+.distLabel em {
+  font-style: normal;
+  color: #ffce7d;
+}
+
+.barTrack {
+  grid-column: 1 / -1;
+  height: 10px;
+  background: #030a16;
+}
+
+.barTrack i {
+  display: block;
+  height: 100%;
+  background: #2f8ba3;
+  transform-origin: left;
+  animation: fill 0.6s steps(12, end) both;
+}
+
+.mine .barTrack i {
+  background: #f2b04a;
+}
+
+.distTotal,
+.emptyDist {
+  margin: 14px 0 0;
+  color: #a9cdd6;
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (max-width: 1040px) {
+  .main {
+    grid-template-areas:
+      "dive dive"
+      "dist board";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    align-content: start;
+  }
+}
+
+@media (max-width: 720px) {
+  .main {
+    grid-template-areas:
+      "dive"
+      "board"
+      "dist";
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+    max-width: 480px;
+    padding: 0 12px 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge,
+  .distSlot,
+  .boardSlot,
+  .barTrack i {
+    animation: none;
+  }
+}

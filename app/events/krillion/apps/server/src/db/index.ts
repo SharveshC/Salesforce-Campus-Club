@@ -1,3 +1,4 @@
+export { MAX_ANSWER_LEN, normalize } from "@krillion/shared";
 export { checkDbHealth, createPool } from "./client.js";
 export type { DbClient, DbPool } from "./client.js";
 export {
@@ -7,7 +8,6 @@ export {
   resolveContentPath,
   validateGameContent,
 } from "./contentLoader.js";
-export { MAX_ANSWER_LEN, normalize } from "./normalize.js";
 export { createInMemoryRepo, createRepo, createRepoFromPool } from "./repo.js";
 export { seedGameContent } from "./seed.js";
 export type { SeedSummary } from "./seed.js";
@@ -15,16 +15,16 @@ export type {
   Answer,
   ContentAnswer,
   ContentQuestion,
-  FinalizedSubmissionInput,
+  FinalizedSubmissionRow,
   GameContent,
   IRepo,
   KrillionRepo,
   Question,
-  RoundScoreInput,
+  RoundScoreRow,
   RoundState,
   SubmissionRecord,
   UnqueuedSubmission,
-  ValidationRuleExample,
+  ValidationExample,
   ValidationRules,
   Verdict,
   VerdictRecord,

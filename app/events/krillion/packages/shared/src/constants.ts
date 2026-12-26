@@ -1,1 +1,16 @@
-﻿export {};
+export const MAX_ANSWER_LEN = 60;
+export const SUBMIT_GRACE_MS = 300;
+export const LLM_AUTO_ACCEPT = 0.85;
+export const LLM_AUTO_REJECT = 0.95;
+export const LLM_TIMEOUT_MS = 4000;
+export const LLM_CONCURRENCY = 8;
+export const LEADERBOARD_THROTTLE_MS = 1000;
+export const JOIN_NAME_MIN = 2;
+export const JOIN_NAME_MAX = 20;
+export const MAX_PLAYERS = 500;
+export const HOST_TOKEN_TTL = '30m';
+export const VALIDATOR_VERSION = 'v1';
+export const PENDING_LIMIT_EXAMPLES = 3;
+export const REVEAL_TOP_LIMIT = 10;
+export const ADMIN_LEADERBOARD_LIMIT = 20;
+export const PLAYER_LEADERBOARD_LIMIT = 10;
