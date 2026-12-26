@@ -1,0 +1,78 @@
+.banner {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: calc(100% - 28px);
+  margin: 6px auto;
+  padding: 8px 16px;
+  background: #0b1a2c;
+  font-size: 16px;
+  line-height: 1.35;
+  box-shadow:
+    0 -4px 0 currentColor,
+    0 4px 0 currentColor;
+}
+
+.banner span {
+  color: #f1fffc;
+}
+
+.banner svg {
+  flex-shrink: 0;
+}
+
+.warn {
+  color: #ffd65a;
+}
+
+.err {
+  color: #ff7f7f;
+}
+
+.info {
+  color: #58b4ff;
+}
+
+.mock {
+  color: #b98bff;
+}
+
+.kickedMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: 20px 16px 40px;
+}
+
+.kickedPanel {
+  composes: frame from "./PixelFrame.module.css";
+  --edge: #b34a55;
+  width: calc(100% - 8px);
+  max-width: 480px;
+  padding: 26px 24px;
+  text-align: center;
+}
+
+.kickedPanel h1 {
+  margin: 0 0 10px;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #ffe3e0;
+}
+
+.kickedPanel p {
+  margin: 0 0 22px;
+  color: #cfe0e4;
+}
+
+.surfaceButton {
+  composes: button from "./PixelFrame.module.css";
+}

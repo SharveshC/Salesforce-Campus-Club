@@ -1,0 +1,43 @@
+.stage {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  color: #e3f7f5;
+  font-size: 17px;
+  line-height: 1.35;
+  /* The pixel face has one weight; a faked bold would blur its edges. */
+  font-synthesis: none;
+}
+
+.stage *,
+.stage *::before,
+.stage *::after {
+  box-sizing: border-box;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100dvh;
+  animation: surfaceIn 0.4s steps(6, end) both;
+}
+
+@keyframes surfaceIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content {
+    animation: none;
+  }
+}

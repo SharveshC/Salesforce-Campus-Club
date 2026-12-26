@@ -1,0 +1,107 @@
+.logo {
+  display: block;
+  width: min(100%, 620px);
+  height: auto;
+}
+
+.logoCompact {
+  display: block;
+  width: 132px;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 16px 20px 8px;
+}
+
+.rightCluster {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 16px;
+  text-shadow: 0 2px 0 #02060f;
+}
+
+.badge {
+  color: #b5d8de;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.status i {
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+}
+
+.tone_ok {
+  color: #7af0bf;
+}
+
+.tone_mock {
+  color: #cdb0ff;
+}
+
+.tone_warn {
+  color: #ffd65a;
+}
+
+.tone_warn i {
+  animation: blink 0.8s steps(2, jump-none) infinite;
+}
+
+.tone_err {
+  color: #ff9c96;
+}
+
+.footer {
+  margin-top: auto;
+  padding: 16px 20px;
+  text-align: center;
+  font-size: 15px;
+  color: #93b6c2;
+  text-shadow: 0 2px 0 #02060f;
+}
+
+@keyframes blink {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.2;
+  }
+}
+
+@media (max-width: 480px) {
+  .header {
+    padding: 12px 14px 6px;
+  }
+
+  .logoCompact {
+    width: 104px;
+  }
+
+  .rightCluster {
+    gap: 12px;
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tone_warn i {
+    animation: none;
+  }
+}

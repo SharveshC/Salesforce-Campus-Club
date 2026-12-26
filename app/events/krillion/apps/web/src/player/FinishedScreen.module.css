@@ -1,0 +1,95 @@
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  flex: 1;
+  align-items: center;
+  gap: clamp(24px, 5vw, 64px);
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 8px 20px 24px;
+}
+
+.log {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+  text-shadow: 0 3px 0 #02060f;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(34px, 5.4vw, 54px);
+  font-weight: 700;
+  line-height: 1.02;
+  color: #ffd65a;
+}
+
+.subtitle {
+  margin: 10px 0 14px;
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+
+.depth {
+  margin: 14px 0 0;
+  font-size: clamp(60px, 8vw, 92px);
+  font-weight: 700;
+  line-height: 0.95;
+  color: #f1fffc;
+}
+
+.depth span {
+  margin-left: 12px;
+  font-size: 0.32em;
+  color: #a9cdd6;
+}
+
+.summary {
+  display: flex;
+  composes: frame from "./components/PixelFrame.module.css";
+  gap: 48px;
+  margin: 18px 4px 4px;
+  padding: 12px 28px;
+  text-shadow: none;
+}
+
+.summary dt {
+  color: #a9cdd6;
+}
+
+.summary dd {
+  margin: 0;
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #f1fffc;
+}
+
+.summary .rank {
+  color: #ffce7d;
+}
+
+.board {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+  min-width: 0;
+}
+
+.returnBtn {
+  composes: button from "./components/PixelFrame.module.css";
+  align-self: center;
+}
+
+@media (max-width: 760px) {
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    max-width: 480px;
+    padding: 8px 12px 24px;
+  }
+}

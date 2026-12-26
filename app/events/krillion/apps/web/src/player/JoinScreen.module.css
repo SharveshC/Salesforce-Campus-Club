@@ -1,0 +1,116 @@
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 12px 16px;
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-top: clamp(4px, 3vh, 36px);
+}
+
+.title {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+}
+
+.tagline {
+  margin: 0;
+  font-size: clamp(19px, 2.6vw, 25px);
+  text-align: center;
+  text-shadow: 0 2px 0 #02060f;
+}
+
+.sub {
+  flex: 1;
+  min-height: 150px;
+}
+
+.console {
+  composes: frame from "./components/PixelFrame.module.css";
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 4px 18px;
+  width: calc(100% - 8px);
+  padding: 18px 20px 12px;
+}
+
+.field label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  color: #bfe3e8;
+}
+
+.counter {
+  color: #93b6c2;
+}
+
+.input {
+  composes: input from "./components/PixelFrame.module.css";
+}
+
+.codeInput {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.diveButton {
+  composes: button from "./components/PixelFrame.module.css";
+  margin-bottom: 0;
+  min-height: 48px;
+}
+
+.demoButton {
+  composes: button quiet from "./components/PixelFrame.module.css";
+  min-height: 44px;
+  margin-top: 26px;
+  font-size: 17px;
+}
+
+.message {
+  grid-column: 1 / -1;
+  min-height: 25px;
+  margin: 8px 0 0;
+  color: #ffb3ad;
+}
+
+@media (max-width: 760px) {
+  .main {
+    max-width: 440px;
+  }
+
+  .console {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 16px 16px 10px;
+  }
+
+  .diveButton {
+    margin-top: 8px;
+  }
+
+  .message {
+    margin: 0;
+  }
+
+  .demoButton {
+    margin-top: 20px;
+  }
+
+  .sub {
+    min-height: 140px;
+  }
+}

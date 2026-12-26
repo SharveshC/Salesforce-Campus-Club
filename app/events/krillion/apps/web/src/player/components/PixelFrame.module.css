@@ -1,0 +1,104 @@
+/*
+ * Shared console hardware. Corners are stepped with hard shadows, so every
+ * edge sits on the same chunky grid as the artwork.
+ */
+.frame {
+  --edge: #24617a;
+  --fill: #071527;
+  position: relative;
+  margin: 4px;
+  background: var(--fill);
+  box-shadow:
+    0 -4px 0 var(--edge),
+    0 4px 0 var(--edge),
+    -4px 0 0 var(--edge),
+    4px 0 0 var(--edge),
+    0 8px 0 #02060f;
+}
+
+.button {
+  --face: #f2b04a;
+  --lip: #a8591f;
+  --ink: #241005;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  margin: 4px 4px 8px;
+  padding: 0 22px;
+  border: 0;
+  background: var(--face);
+  color: var(--ink);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+  box-shadow:
+    0 -4px 0 var(--face),
+    -4px 0 0 var(--face),
+    4px 0 0 var(--face),
+    0 4px 0 var(--lip),
+    inset 0 4px 0 rgba(255, 255, 255, 0.35);
+}
+
+.button:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow:
+    0 -4px 0 var(--face),
+    -4px 0 0 var(--face),
+    4px 0 0 var(--face),
+    0 0 0 var(--lip);
+}
+
+.button:focus-visible {
+  outline: 4px solid #e9fffb;
+  outline-offset: 6px;
+}
+
+.button:disabled {
+  --face: #2b4658;
+  --lip: #152735;
+  --ink: #a9c3cd;
+  cursor: not-allowed;
+}
+
+.quiet {
+  --face: #123248;
+  --lip: #081a29;
+  --ink: #bfeee8;
+}
+
+.input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 4px solid #24617a;
+  border-radius: 0;
+  background: #030a16;
+  color: #f1fffc;
+  font: inherit;
+  /* 16px or larger stops iOS zooming the page on focus. */
+  font-size: 20px;
+  font-weight: 500;
+  outline: none;
+}
+
+.input::placeholder {
+  color: #7899a8;
+  opacity: 1;
+}
+
+.input:focus {
+  border-color: #6ff0e0;
+}
+
+.input:disabled {
+  color: #a9c3cd;
+  border-color: #1b3a4d;
+}

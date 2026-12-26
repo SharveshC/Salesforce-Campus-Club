@@ -1,0 +1,179 @@
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 6px 16px 60px;
+}
+
+.hud {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(18px, 8vw, 90px);
+}
+
+.timer {
+  min-width: 0;
+  padding: 8px 10px;
+  background: #071527;
+}
+
+.timerReadout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  color: #a9cdd6;
+}
+
+.timerReadout strong {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  color: #f1fffc;
+}
+
+.cells {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 2px;
+  padding: 4px;
+  background: #030a16;
+}
+
+.cells i {
+  height: 6px;
+  background: #12293b;
+}
+
+.cells .cellLit {
+  background: #f2b04a;
+}
+
+.timerUrgent .cellLit {
+  background: #ff6f6b;
+}
+
+.timerUrgent strong {
+  color: #ff9c96;
+  animation: tickDown 0.3s steps(3, end);
+}
+
+.timerPaused .cellLit {
+  background: #93a7b5;
+}
+
+.subBay {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 132px;
+}
+
+.terminal {
+  composes: frame from "./components/PixelFrame.module.css";
+  padding: clamp(16px, 3vw, 26px);
+}
+
+.questionText {
+  margin: 0 0 18px;
+  font-size: clamp(23px, 4.2vw, 34px);
+  font-weight: 600;
+  line-height: 1.22;
+  color: #f1fffc;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.form {
+  margin: 0;
+}
+
+.label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  color: #bfe3e8;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.answerInput {
+  composes: input from "./components/PixelFrame.module.css";
+}
+
+.submitButton {
+  composes: button from "./components/PixelFrame.module.css";
+  min-height: 44px;
+}
+
+.note {
+  min-height: 25px;
+  margin: 10px 0 0;
+  color: #a9cdd6;
+}
+
+.noteError {
+  color: #ffb3ad;
+}
+
+@keyframes tickDown {
+  from {
+    transform: scale(1.5);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 600px) {
+  .entry {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .submitButton {
+    min-height: 48px;
+  }
+}
+
+/* An open phone keyboard leaves little height: the submarine gives way to the form. */
+@media (max-height: 560px) {
+  .subBay {
+    flex: 0 0 14px;
+    min-height: 0;
+    visibility: hidden;
+  }
+
+  .subBay > * {
+    height: 14px;
+  }
+
+  .main {
+    padding-bottom: 12px;
+  }
+
+  .terminal {
+    padding: 12px 14px;
+  }
+
+  .questionText {
+    margin-bottom: 8px;
+    font-size: 21px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timerUrgent strong {
+    animation: none;
+  }
+}
